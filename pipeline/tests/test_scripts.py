@@ -48,3 +48,25 @@ def test_synth_argv_writes_numbered_pngs_and_the_requested_frame_count():
     assert argv[argv.index("-frames:v") + 1] == "12"
     assert argv[-1] == "/out/%04d.png"
     assert "gradients=s=416x240:r=24" in " ".join(argv)
+
+
+def test_summarize_means_rmse_and_warm_carried_fraction(tmp_path):
+    f = tmp_path / "frames.json"
+    f.write_text(
+        '[{"index":0,"score":0.10,"carried":0,"carried_fraction":0},'
+        '{"index":1,"score":0.20,"carried":5,"carried_fraction":0.7},'
+        '{"index":2,"score":0.30,"carried":5,"carried_fraction":0.5}]'
+    )
+    s = sweep.summarize(f)
+    assert s["frames"] == 3
+    assert s["mean_rmse"] == pytest.approx(0.2)
+    assert s["mean_carried"] == pytest.approx(0.6)
+    assert "mean RMSE=0.2000" in sweep.format_summary("v", s)
+
+
+def test_summarize_handles_runs_without_scores(tmp_path):
+    f = tmp_path / "frames.json"
+    f.write_text('[{"index":0,"carried":0}]')
+    s = sweep.summarize(f)
+    assert s["mean_rmse"] is None and s["mean_carried"] is None
+    assert "n/a" in sweep.format_summary("old", s)

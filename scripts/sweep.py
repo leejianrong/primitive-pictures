@@ -17,6 +17,7 @@ bin/primitive (make build) and ffmpeg. No shell: argv-list subprocesses only.
 """
 
 import argparse
+import json
 import math
 import subprocess
 import sys
@@ -48,6 +49,25 @@ def variant_flags(spec: str) -> tuple[str, str, list[str]]:
     return name, n, flags
 
 
+def summarize(frames_json: Path) -> dict:
+    """Mean RMSE (frames that recorded one) and mean carried fraction (warm frames)
+    from a primitive frames.json. Missing keys are skipped, so older runs still work."""
+    rows = json.loads(frames_json.read_text())
+    scores = [r["score"] for r in rows if r.get("score")]
+    warm = [r["carried_fraction"] for r in rows if r.get("carried", 0) > 0]
+    return {
+        "frames": len(rows),
+        "mean_rmse": sum(scores) / len(scores) if scores else None,
+        "mean_carried": sum(warm) / len(warm) if warm else None,
+    }
+
+
+def format_summary(name: str, s: dict) -> str:
+    rmse = "n/a" if s["mean_rmse"] is None else f"{s['mean_rmse']:.4f}"
+    carried = "n/a" if s["mean_carried"] is None else f"{100 * s['mean_carried']:.0f}%"
+    return f"{name:<16} frames={s['frames']:<4} mean RMSE={rmse}  mean carried={carried}"
+
+
 def encode(frames: Path, out: Path, fps: int, ext: str) -> None:
     # pad: primitive's output height can be odd, which libx264 rejects.
     run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(frames / f"%04d.{ext}"),
@@ -77,6 +97,7 @@ def main() -> int:
                  *flags, "-v"],
                 stderr=open(args.out / f"{name}.log", "w"))
         encode(args.out / name, args.out / f"{name}.mp4", args.fps, "png")
+        print(format_summary(name, summarize(args.out / name / "frames.json")))
     encode(args.frames, args.out / "source.mp4", args.fps, "png")
 
     # source + variants, 2-3 columns, padded to a full grid with the source.
