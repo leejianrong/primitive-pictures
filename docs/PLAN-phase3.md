@@ -1,5 +1,7 @@
 # Primitive Pictures — Phase 3: Plan
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Status: agreed · Milestone: Video coherence
 
 ## Problem

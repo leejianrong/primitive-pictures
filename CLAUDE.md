@@ -35,7 +35,8 @@ right and this file is stale — fix the file.
 - `examples/` — sample input images used by `make run` and tests.
 - `docs/STATUS.md` — where the project stands and what is open; read it right after this file.
 - `docs/` — `PLAN.md`, `SLICES.md`, `QUESTIONS.md`, `adr/` for the RunPod
-  pipeline + pointillism-mode phase. Read `PLAN.md` before touching `pipeline/`.
+  pipeline + pointillism-mode phase. The plan, slice and question files (phases 1 and 3) are historical
+  background, but `PLAN.md` still explains why `pipeline/` is shaped as it is; read it before touching it.
 
 ## Commands
 
