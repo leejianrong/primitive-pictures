@@ -30,6 +30,9 @@ type frameItem struct {
 	AddedFraction   float64 `json:"added_fraction"`
 	Added           int     `json:"added,omitempty"`
 	Seconds         float64 `json:"seconds,omitempty"`
+	// Score is the frame's final RMSE against its target (0..1, lower is
+	// better), so sweeps can compare settings without re-reading the PNGs.
+	Score float64 `json:"score,omitempty"`
 }
 
 // listFrames returns the image files in dir, in lexical order (frames are
@@ -171,6 +174,7 @@ func runFrames(framesDir, out string, initial, perFrame int, dropRate float64, r
 			Index: idx, Source: paths[idx], Status: "ok", Output: stem + ".png",
 			Shapes: len(r.Model.Shapes), Carried: r.Carried, Dropped: r.Dropped, Added: r.Added,
 			CarriedFraction: r.Continuity.CarriedFraction(), AddedFraction: r.Continuity.AddedFraction(), Seconds: r.Elapsed.Seconds(),
+			Score: r.Model.Score,
 		})
 		primitive.Log(1, "frame %d/%d: shapes=%d carried=%d dropped=%d added=%d carried=%.0f%% score=%.6f (%.1fs)\n",
 			idx+1, len(paths), len(r.Model.Shapes), r.Carried, r.Dropped, r.Added,

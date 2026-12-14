@@ -94,6 +94,11 @@ func TestRunFramesDefaultBudgetHoldsShapeCountSteady(t *testing.T) {
 	if err := runFrames(in, out, 10, -1, 0.5, false); err != nil {
 		t.Fatal(err)
 	}
+	for _, it := range readManifest(t, out) {
+		if it.Score <= 0 || it.Score >= 1 {
+			t.Errorf("frame %d: score %v should be an RMSE in (0, 1)", it.Index, it.Score)
+		}
+	}
 	for _, it := range readManifest(t, out)[1:] {
 		if it.Shapes != 10 || it.Dropped != 5 || it.Added != 5 {
 			t.Errorf("frame %d: shapes=%d dropped=%d added=%d, want 10/5/5", it.Index, it.Shapes, it.Dropped, it.Added)
