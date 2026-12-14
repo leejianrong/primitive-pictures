@@ -58,6 +58,13 @@ Small input images should be used (like 256x256px). You don't need the detail an
 | `j` | 0 | number of parallel workers (default uses all cores) |
 | `grid` | 16 | stipple mode (9): grid cell size in pixels |
 | `jitter` | 3 | stipple mode (9): max jitter from grid center, in pixels |
+| `deform` | 0.3 | stipple mode (9): max per-axis deformation of each dot as a fraction of its radius (`0` = perfect circles) |
+| `frames` | n/a | frame-sequence mode: directory of ordered frames (see below); use with `out` and `n` |
+| `out` | n/a | frame-sequence mode: output directory |
+| `drop-rate` | 0.3 | frame-sequence mode: fraction of the previous frame's shapes dropped each frame |
+| `new-shapes-per-frame` | drop-rate x n | frame-sequence mode: shapes added per frame after the first |
+| `guided-drops` | off | frame-sequence mode: drop the worst-fitting carried shapes instead of random ones |
+| `resume` | off | frame-sequence mode: skip frames already written to `out` |
 | `v` | off | verbose output |
 | `vv` | off | very verbose output |
 
@@ -72,7 +79,29 @@ across the canvas, for a stippled/pointillist look:
 
 Smaller `-grid` values give finer, denser dots; `-jitter` controls how far a
 dot can wander from its grid cell's center (`0` gives a perfectly regular
-grid, at the cost of looking mechanical).
+grid, at the cost of looking mechanical). `-deform` makes each dot slightly
+elliptical, by up to that fraction of its radius per axis (`-deform 0` gives
+perfect circles).
+
+### Frame-Sequence Mode
+
+For video, run one process over an ordered directory of frames. Each frame
+starts from the previous frame's shapes, a fraction (`-drop-rate`) is dropped,
+and new shapes fill the gaps, so the shape count holds steady and the result
+flickers in a controlled way:
+
+    primitive -frames frames/ -out out/ -n 500 -drop-rate 0.3
+
+Output is a PNG and SVG per frame plus `frames.json`, and a continuity summary
+is printed. By default the dropped shapes are random; `-guided-drops` drops
+the carried shapes that match the new frame worst, so stale shapes from a
+moving subject go first. To try it without real footage, make a synthetic clip
+and compare settings side by side (needs `ffmpeg`):
+
+    scripts/synth_frames.py /tmp/synth
+    scripts/sweep.py /tmp/synth /tmp/sweep rand:150:45:0.3 guided:150:45:0.3:1:guided
+
+Each `sweep.py` variant is `NAME:N:ADD:DROP[:MODE][:grid=PX][:jitter=PX][:deform=F][:guided]`.
 
 ### Output Formats
 
