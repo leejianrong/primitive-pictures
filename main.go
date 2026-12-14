@@ -83,7 +83,7 @@ func init() {
 	flag.IntVar(&Nth, "nth", 1, "save every Nth frame (put \"%d\" in path)")
 	flag.IntVar(&Repeat, "rep", 0, "add N extra shapes per iteration with reduced search")
 	flag.IntVar(&Grid, "grid", primitive.DefaultStippleGrid, "stipple mode (9): grid cell size in pixels")
-	flag.Float64Var(&Deform, "deform", primitive.DefaultStippleDeform, "stipple mode (9): max deformation of each point as a fraction of its radius (0 = perfect circles, 0.5 = up to +/-50%% per axis)")
+	flag.Float64Var(&Deform, "deform", primitive.DefaultStippleDeform, "stipple mode (9): max deformation of each point as a fraction of its radius (0 = perfect circles, 0.5 = up to +/-50% per axis)")
 	flag.IntVar(&Jitter, "jitter", primitive.DefaultStippleJitter, "stipple mode (9): max jitter from grid center, in pixels")
 	flag.StringVar(&FramesDir, "frames", "", "frame-sequence mode: directory of ordered frame images (use with -out, -n)")
 	flag.StringVar(&FramesOut, "out", "", "frame-sequence mode: output directory for per-frame PNG/SVG and frames.json")
@@ -93,6 +93,30 @@ func init() {
 	flag.BoolVar(&Resume, "resume", false, "frame-sequence mode: skip leading frames already written to -out (the next frame restarts cold)")
 	flag.BoolVar(&V, "v", false, "verbose")
 	flag.BoolVar(&VV, "vv", false, "very verbose")
+}
+
+// flagProblems returns one message per invalid flag combination. It is pure so
+// it can be tested without parsing os.Args.
+func flagProblems(framesMode bool, grid, jitter int, deform float64, guided, resume bool) []string {
+	var p []string
+	if grid < 1 {
+		p = append(p, "-grid must be >= 1")
+	}
+	if jitter < 0 {
+		p = append(p, "-jitter must be >= 0")
+	}
+	if deform < 0 || deform > 1 {
+		p = append(p, "-deform must be between 0 and 1")
+	}
+	if !framesMode {
+		if guided {
+			p = append(p, "-guided-drops only applies with -frames")
+		}
+		if resume {
+			p = append(p, "-resume only applies with -frames")
+		}
+	}
+	return p
 }
 
 func errorMessage(message string) bool {
@@ -111,6 +135,9 @@ func main() {
 	flag.Parse()
 	ok := true
 	framesMode := FramesDir != ""
+	for _, msg := range flagProblems(framesMode, Grid, Jitter, Deform, GuidedDrops, Resume) {
+		ok = errorMessage("ERROR: " + msg)
+	}
 	if framesMode {
 		if FramesOut == "" {
 			ok = errorMessage("ERROR: -out argument required with -frames")
