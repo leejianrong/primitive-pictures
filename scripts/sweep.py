@@ -10,7 +10,7 @@ Each variant is NAME:N:ADD:DROP[:MODE][:OPT...] -> `primitive -frames ... -n N
 -new-shapes-per-frame ADD -drop-rate DROP [-m MODE]` (MODE is primitive's -m:
 1 triangle (default), 2 rect, 3 ellipse, 4 circle, 5 rotated rect, 6 bezier,
 7 rotated ellipse, 8 polygon, 9 stipple). Each OPT is grid=PX (-grid), jitter=PX
-(-jitter) or guided (-guided-drops). Playback fps is independent of the
+(-jitter), deform=F (-deform, stipple) or guided (-guided-drops). Playback fps is independent of the
 generation fps (24): lower it to slow the clip down. Writes OUT_DIR/<name>.mp4,
 source.mp4 and compare.mp4 (source + variants in a 2-3 column grid). Needs
 bin/primitive (make build) and ffmpeg. No shell: argv-list subprocesses only.
@@ -41,8 +41,10 @@ def variant_flags(spec: str) -> tuple[str, str, list[str]]:
             flags.append("-guided-drops")
         elif key in ("grid", "jitter") and val.isdigit():
             flags += [f"-{key}", val]
+        elif key == "deform" and val.replace(".", "", 1).isdigit():
+            flags += ["-deform", val]
         else:
-            sys.exit(f"bad option {opt!r} in variant {spec!r} (use grid=PX, jitter=PX or guided)")
+            sys.exit(f"bad option {opt!r} in variant {spec!r} (use grid=PX, jitter=PX, deform=F or guided)")
     return name, n, flags
 
 

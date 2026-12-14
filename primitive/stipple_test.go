@@ -2,6 +2,7 @@ package primitive_test
 
 import (
 	"image"
+	"strings"
 	"testing"
 
 	"github.com/leejianrong/primitive-pictures/primitive"
@@ -90,4 +91,50 @@ func abs(x int) int {
 		return -x
 	}
 	return x
+}
+
+func TestStippleDeformStaysWithinBoundAndZeroMeansCircle(t *testing.T) {
+	worker := newTestWorker(64, 64, 8, 2)
+	for i := 0; i < 200; i++ {
+		if s := primitive.NewRandomStipple(worker); s.FX != 1 || s.FY != 1 {
+			t.Fatalf("deform 0 gave factors %v, %v, want exactly 1", s.FX, s.FY)
+		}
+	}
+	worker.StippleDeform = 0.3
+	sawDeformed := false
+	for i := 0; i < 500; i++ {
+		s := primitive.NewRandomStipple(worker)
+		for j := 0; j < 5; j++ {
+			for _, f := range []float64{s.FX, s.FY} {
+				if f < 0.7-1e-9 || f > 1.3+1e-9 {
+					t.Fatalf("factor %v outside [0.7, 1.3]", f)
+				}
+			}
+			if s.FX != s.FY {
+				sawDeformed = true
+			}
+			s.Mutate()
+		}
+	}
+	if !sawDeformed {
+		t.Fatal("no stipple was ever non-circular with deform 0.3")
+	}
+}
+
+func TestDeformedStippleRasterizesInBoundsAndSVGIsAnEllipse(t *testing.T) {
+	worker := newTestWorker(32, 32, 8, 2)
+	worker.StippleDeform = 0.5
+	for i := 0; i < 300; i++ {
+		s := primitive.NewRandomStipple(worker)
+		for _, l := range s.Rasterize() {
+			if l.Y < 0 || l.Y >= 32 || l.X1 < 0 || l.X2 >= 32 || l.X1 > l.X2 {
+				t.Fatalf("scanline out of bounds: %+v", l)
+			}
+		}
+		if s.FX != 1 || s.FY != 1 {
+			if svg := s.SVG(""); !strings.Contains(svg, "<ellipse") {
+				t.Fatalf("deformed stipple SVG %q is not an ellipse", svg)
+			}
+		}
+	}
 }

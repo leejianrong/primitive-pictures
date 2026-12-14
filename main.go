@@ -29,6 +29,7 @@ var (
 	Repeat     int
 	Grid       int
 	Jitter     int
+	Deform     float64
 	V, VV      bool
 
 	FramesDir         string
@@ -82,6 +83,7 @@ func init() {
 	flag.IntVar(&Nth, "nth", 1, "save every Nth frame (put \"%d\" in path)")
 	flag.IntVar(&Repeat, "rep", 0, "add N extra shapes per iteration with reduced search")
 	flag.IntVar(&Grid, "grid", primitive.DefaultStippleGrid, "stipple mode (9): grid cell size in pixels")
+	flag.Float64Var(&Deform, "deform", primitive.DefaultStippleDeform, "stipple mode (9): max deformation of each point as a fraction of its radius (0 = perfect circles, 0.5 = up to +/-50%% per axis)")
 	flag.IntVar(&Jitter, "jitter", primitive.DefaultStippleJitter, "stipple mode (9): max jitter from grid center, in pixels")
 	flag.StringVar(&FramesDir, "frames", "", "frame-sequence mode: directory of ordered frame images (use with -out, -n)")
 	flag.StringVar(&FramesOut, "out", "", "frame-sequence mode: output directory for per-frame PNG/SVG and frames.json")
@@ -195,6 +197,7 @@ func main() {
 	for _, w := range model.Workers {
 		w.StippleGrid = Grid
 		w.StippleJitter = Jitter
+		w.StippleDeform = Deform
 	}
 	primitive.Log(1, "%d: t=%.3f, score=%.6f\n", 0, 0.0, model.Score)
 	start := time.Now()
