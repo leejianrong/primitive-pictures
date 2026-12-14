@@ -1,5 +1,7 @@
 # Questions — Phase 3 (Video coherence)
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Scope: turning phase 1's roadmap placeholder ("frame-by-frame `primitive`
 processing of a generated video, with warm-started shape search between
 frames to avoid flicker") into a real plan. Phase 4 (storyboarded movies) and

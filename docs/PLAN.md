@@ -1,5 +1,7 @@
 # Primitive Pictures — Phase 1: Plan
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Status: agreed · Milestone: RunPod generation pipeline + pointillism mode
 
 ## Problem

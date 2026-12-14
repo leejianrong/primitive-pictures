@@ -1,5 +1,7 @@
 # Questions — Phase 1 (RunPod pipeline + pointillism mode)
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Scope: (1) a batch pipeline — prompt template bank (or a hand-written file) →
 RunPod diffusion image-gen → local `primitive` processing — and (2) a new
 "pointillism" placement mode in the Go core. Ideas 3–5 (video, storyboarded

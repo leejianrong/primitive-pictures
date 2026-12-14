@@ -1,5 +1,7 @@
 # Primitive Pictures — Phase 1: Slices
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Vertical increments. Each ends in something you can demonstrate. Slice 1
 confronts the riskiest unknown: real RunPod orchestration, cost safety, and
 whether the diffusion output is actually good enough source material.

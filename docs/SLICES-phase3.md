@@ -1,5 +1,7 @@
 # Primitive Pictures — Phase 3: Slices
 
+> **Historical.** This phase is finished and merged. The live state is in [STATUS.md](STATUS.md); trust the code over this file.
+
 Vertical increments, numbered on from phase 1's V1-V4. Each ends in something
 you can demonstrate. V5 confronts the riskiest unknown: a new RunPod job type
 generating real video, at a real (if small) cost, on a model chosen from
