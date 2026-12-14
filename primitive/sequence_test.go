@@ -216,3 +216,60 @@ func TestGuidedDropsAreDeterministicRegardlessOfRnd(t *testing.T) {
 		t.Fatalf("carried/dropped differ: %v vs %v", a, b)
 	}
 }
+
+// splitImage is black on the left, white on the right (or the reverse when
+// flip), with a mid-grey band so the average colour is not degenerate.
+func splitImage(size int, flip bool) image.Image {
+	im := image.NewRGBA(image.Rect(0, 0, size, size))
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			left := x < size/2
+			if flip {
+				left = !left
+			}
+			c := color.Color(color.White)
+			if left {
+				c = color.Black
+			}
+			im.Set(x, y, c)
+		}
+	}
+	return im
+}
+
+// With no new shapes added, a frame is just what survives the drop, so its
+// score isolates the drop policy. When the scene flips, the shapes that fitted
+// the old layout are ghosts: dropping the worst-fitting ones must leave a
+// better frame than dropping at random.
+func TestGuidedDropsLeaveALowerErrorThanRandomDropsOnAMovedScene(t *testing.T) {
+	const size = 32
+	frames := []image.Image{splitImage(size, false), splitImage(size, true)}
+	final := func(guided bool, seed int64) float64 {
+		cfg := seqConfig(frames[0], 30, 0)
+		cfg.DropRate = 0.4
+		cfg.GuidedDrops = guided
+		cfg.Rnd = rand.New(rand.NewSource(seed))
+		var score float64
+		err := primitive.ProcessSequence(2, func(i int) (image.Image, error) { return frames[i], nil }, cfg,
+			func(r primitive.FrameResult) error {
+				if r.Index == 1 {
+					score = r.Model.Score
+				}
+				return nil
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return score
+	}
+	// Frame 0's search is seeded by the workers, not Rnd, so average a few runs.
+	var guided, random float64
+	const runs = 3
+	for s := int64(1); s <= runs; s++ {
+		guided += final(true, s)
+		random += final(false, s)
+	}
+	if guided >= random {
+		t.Fatalf("mean RMSE after guided drops %.4f is not below random drops %.4f", guided/runs, random/runs)
+	}
+}
