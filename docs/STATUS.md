@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated 2026-12-14. Read CLAUDE.md first, then this file. Trust the code over
+Last updated 2026-12-15. Read CLAUDE.md first, then this file. Trust the code over
 this file; if something here is stale, fix it.
 
 ## Where things stand
@@ -18,6 +18,17 @@ Merged since the video pipeline landed (#19):
 | #20 | PRI-43 | Python-side timeouts on `launch.sh` up/down/logs (180/150/60 s). A timed-out `up` also attempts `down`. `relay-get` has no timeout. |
 | #21 | PRI-40 | Prompt bank gains composition, lighting, lens and texture clauses on their own seeded stream. |
 | #22 | PRI-45 | Video job frees FLUX before loading Wan2.2. Validated on a real A40, see below. |
+| #25 | PRI-49 | `-guided-drops`: drop the worst-fitting carried shapes instead of random ones. |
+| #28 | PRI-47/52 | Stipple points deform within a bounded factor (`-deform`, default 0.3; 0 = circles). |
+| #29 | PRI-53 | `scripts/synth_frames.py`: a synthetic moving-box frame dir, so sweeps run with no RunPod. |
+| #30 | PRI-55 | CLI validates `-grid`/`-jitter`/`-deform`; `-guided-drops`/`-resume` need `-frames`. |
+| #36 | PRI-61 | `frames.json` records each frame's RMSE `score`. |
+| #37 | PRI-62 | `sweep.py` prints per-variant mean RMSE and carried fraction. |
+
+Also merged: `sweep.py` options `grid=`, `jitter=`, `deform=`, `guided` (#27), README for frame
+mode (#31), a moved-scene guided-vs-random test (#32), `BenchmarkProcessSequence` (#33),
+`orchestrate.py --video --guided-drops/--deform` (#34), script helper tests (#35).
+
 
 ## Decisions already made (do not re-litigate)
 
@@ -33,17 +44,19 @@ Merged since the video pipeline landed (#19):
 
 ## Open work (Pandan board 34, ids shown as PRI-nn)
 
-- **PRI-39** active refinement, in progress. ADR-0012 is merged (#23). Step 1, guided drops
-  (`-guided-drops`, PR #25, PRI-49), drops the worst-fitting carried shapes instead of random ones.
-  Next: sweep random vs guided with `scripts/sweep.py`. Only if ghosting remains, build
-  `Model.Refine` (PRI-51).
-- **PRI-46** per-mode shape counts. The mode sweep in `runs/run-20261016-015648/sweeps/modes`
-  used one fixed setting for every mode (n=500, add=150, drop=0.3), so weaker modes may need
-  more or fewer shapes. Jian rated polygon, rotated rectangle and rotated ellipse best.
-- **PRI-48** `scripts/sweep.py` cannot yet pass `-grid`/`-jitter` per variant.
-- **PRI-47** stipple: much finer points, and slightly deformed instead of perfect circles
-  (bounded random factor). Today: grid 16 px on 832x480 (1560 cells), radius up to 8 px,
-  500 shapes. Deformation is PRI-52; the sweep flags are PRI-48.
+**Blocker (2026-12-14):** the 8-scene clips (`runs/run-20261016-015648`) are not on this
+machine, and there is no RunPod token. Everything that needs real clips is parked. To unblock:
+copy that run directory into `./runs/` (free), or set up RunPod and get Jian's go-ahead (an
+8-clip A40 run is about $0.31).
+
+- **PRI-39** active refinement, in progress. ADR-0012 is merged and guided drops are built.
+  Next: sweep random vs guided on real clips with `scripts/sweep.py`. A first run on a flat
+  synthetic clip (PSNR 39.4 dB random vs 38.4 dB guided) says nothing about real footage.
+- **PRI-51** `Model.Refine`, only if that sweep still shows ghosting.
+- **PRI-46** per-mode shape counts: keep the current defaults unchanged for now (Jian,
+  2026-12-14); polygon, rotated rectangle and rotated ellipse are best at n=500. Revisit when
+  the per-mode sweep can run.
+- **PRI-60** record the real sweep results in docs once clips exist.
 
 ## RunPod facts that cost money to learn
 
