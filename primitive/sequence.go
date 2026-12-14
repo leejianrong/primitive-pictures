@@ -30,6 +30,12 @@ type SequenceConfig struct {
 	DropRate          float64
 	Rnd               *rand.Rand
 
+	// GuidedDrops makes the drop deterministic: instead of discarding random
+	// shapes, discard the round(DropRate*n) carried shapes whose pixels match
+	// the new frame worst (ghosts of a subject that has moved). Off by
+	// default, since random drops are the tunable flicker of ADR-0009.
+	GuidedDrops bool
+
 	StippleGrid   int
 	StippleJitter int
 }
@@ -81,7 +87,12 @@ func ProcessSequence(count int, load func(i int) (image.Image, error), cfg Seque
 		if prev == nil {
 			model = NewModel(target, cfg.Background, cfg.Size, cfg.Workers)
 		} else {
-			keep := keepIndices(len(prev.Shapes), cfg.DropRate, rnd)
+			var keep []int
+			if cfg.GuidedDrops {
+				keep = guidedKeepIndices(prev, target, cfg.DropRate)
+			} else {
+				keep = keepIndices(len(prev.Shapes), cfg.DropRate, rnd)
+			}
 			if model, err = newModelFromSubset(prev, target, keep); err != nil {
 				return fmt.Errorf("frame %d: %w", i, err)
 			}
@@ -124,6 +135,52 @@ func NewModelFrom(prev *Model, target image.Image) (*Model, error) {
 func keepIndices(n int, rate float64, rnd *rand.Rand) []int {
 	drop := int(rate*float64(n) + 0.5)
 	keep := rnd.Perm(n)[:n-drop]
+	sort.Ints(keep)
+	return keep
+}
+
+// guidedKeepIndices is keepIndices with the drop chosen by error: each of
+// prev's shapes is scored by the mean per-pixel squared error between prev's
+// finished canvas and the new target over the shape's own scanlines, and the
+// round(rate*n) highest-scoring shapes are discarded. Ties go to the
+// later (higher z) shape being kept. Returns ascending indices.
+func guidedKeepIndices(prev *Model, target image.Image, rate float64) []int {
+	n := len(prev.Shapes)
+	drop := int(rate*float64(n) + 0.5)
+	if drop == 0 || target.Bounds().Size() != prev.Target.Bounds().Size() {
+		// A size mismatch is reported by newModelFromSubset.
+		keep := make([]int, n)
+		for i := range keep {
+			keep[i] = i
+		}
+		return keep
+	}
+	tgt := imageToRGBA(target)
+	cur := prev.Current
+	errs := make([]float64, n)
+	for i, shape := range prev.Shapes {
+		var sum, px float64
+		for _, line := range shape.Rasterize() {
+			a := tgt.PixOffset(line.X1, line.Y)
+			for x := line.X1; x <= line.X2; x++ {
+				for c := 0; c < 4; c++ {
+					d := float64(int(tgt.Pix[a+c]) - int(cur.Pix[a+c]))
+					sum += d * d
+				}
+				a += 4
+				px++
+			}
+		}
+		if px > 0 {
+			errs[i] = sum / px
+		}
+	}
+	order := make([]int, n)
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool { return errs[order[a]] > errs[order[b]] })
+	keep := append([]int(nil), order[drop:]...)
 	sort.Ints(keep)
 	return keep
 }

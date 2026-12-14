@@ -149,6 +149,7 @@ func runFrames(framesDir, out string, initial, perFrame int, dropRate float64, r
 		InitialShapes:     initial,
 		NewShapesPerFrame: perFrame,
 		DropRate:          dropRate,
+		GuidedDrops:       GuidedDrops,
 		StippleGrid:       Grid,
 		StippleJitter:     Jitter,
 	}
