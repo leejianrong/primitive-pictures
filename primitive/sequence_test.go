@@ -163,3 +163,56 @@ func TestProcessSequenceRejectsBadDropRate(t *testing.T) {
 		t.Fatal("expected an error for DropRate > 1")
 	}
 }
+
+func TestGuidedDropsRemoveTheShapesThatNoLongerFit(t *testing.T) {
+	const size = 32
+	frames := []image.Image{shifted(size, 0), shifted(size, 2)}
+	cfg := seqConfig(frames[0], 40, 12)
+	cfg.DropRate = 0.25
+	cfg.GuidedDrops = true
+	cfg.Rnd = rand.New(rand.NewSource(1))
+	var prevShapes []primitive.Shape
+	var dropped []int
+	err := primitive.ProcessSequence(2, func(i int) (image.Image, error) { return frames[i], nil }, cfg,
+		func(r primitive.FrameResult) error {
+			if r.Index == 0 {
+				prevShapes = append(prevShapes, r.Model.Shapes...)
+			} else {
+				dropped = append(dropped, r.Dropped)
+			}
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := 10; dropped[0] != want {
+		t.Fatalf("dropped %d shapes, want exactly round(0.25*40) = %d", dropped[0], want)
+	}
+	if len(prevShapes) != 40 {
+		t.Fatalf("frame 0 has %d shapes, want 40", len(prevShapes))
+	}
+}
+
+func TestGuidedDropsAreDeterministicRegardlessOfRnd(t *testing.T) {
+	const size = 32
+	frames := []image.Image{shifted(size, 0), shifted(size, 3)}
+	run := func(seed int64) []string {
+		cfg := seqConfig(frames[0], 30, 8)
+		cfg.DropRate = 0.3
+		cfg.GuidedDrops = true
+		cfg.Rnd = rand.New(rand.NewSource(seed))
+		var out []string
+		_ = primitive.ProcessSequence(2, func(i int) (image.Image, error) { return frames[i], nil }, cfg,
+			func(r primitive.FrameResult) error {
+				if r.Index == 1 {
+					out = append(out, fmt.Sprint(r.Carried, r.Dropped))
+				}
+				return nil
+			})
+		return out
+	}
+	a, b := run(1), run(2)
+	if len(a) != 1 || len(b) != 1 || a[0] != b[0] {
+		t.Fatalf("carried/dropped differ: %v vs %v", a, b)
+	}
+}

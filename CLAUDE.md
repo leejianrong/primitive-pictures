@@ -51,7 +51,7 @@ Run `make` with no target for the full list. The important ones:
 - `make python-check` — lint + format-check `pipeline/` (ruff, via `uv`)
 - `make python-test` — `pipeline/`'s fast tests (no RunPod/network involved)
 - `make ci` — everything CI runs, in one shot
-- `bin/primitive -frames DIR -out DIR -n N [-drop-rate R] [-new-shapes-per-frame K] [-resume]` —
+- `bin/primitive -frames DIR -out DIR -n N [-drop-rate R] [-new-shapes-per-frame K] [-guided-drops] [-resume]` —
   frame-sequence mode: one process over an ordered frame directory, each frame seeded from the
   previous one's shapes (ADR-0007/0009); writes per-frame PNG/SVG + `frames.json`, prints a
   continuity summary (ADR-0010). Dynamic by default: drop 30% (R=0.3), K defaults to R x N so the
