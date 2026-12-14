@@ -237,3 +237,18 @@ def test_read_video_rejects_an_image_manifest(tmp_path):
     manifest.write(path, manifest.Manifest(run_id="run-x"))
     with pytest.raises(ValueError, match="not a video-run manifest"):
         manifest.read_video(path)
+
+
+def test_guided_drops_and_deform_are_passed_through_only_when_set(tmp_path):
+    run_dir = _make_run(tmp_path, [_clip_row(0, "a-boat", 3)])
+    fake = FakeTools()
+    _process(run_dir, fake)
+    plain = [c for c in fake.calls if c[0] != "ffmpeg"][0]
+    assert "-guided-drops" not in plain and "-deform" not in plain
+
+    run_dir = _make_run(tmp_path / "b", [_clip_row(0, "a-boat", 3)])
+    fake = FakeTools()
+    _process(run_dir, fake, orchestrate.VideoSettings(guided_drops=True, shape_mode=9, deform=0.4))
+    cmd = [c for c in fake.calls if c[0] != "ffmpeg"][0]
+    assert "-guided-drops" in cmd
+    assert cmd[cmd.index("-deform") + 1] == "0.4"
