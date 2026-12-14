@@ -273,3 +273,34 @@ func TestGuidedDropsLeaveALowerErrorThanRandomDropsOnAMovedScene(t *testing.T) {
 		t.Fatalf("mean RMSE after guided drops %.4f is not below random drops %.4f", guided/runs, random/runs)
 	}
 }
+
+// BenchmarkProcessSequence compares a 4-frame run with random and guided
+// drops. The shape search dominates; the difference between the two is the
+// cost of guided scoring. Run: go test -run xxx -bench ProcessSequence ./primitive/
+func BenchmarkProcessSequence(b *testing.B) {
+	const size = 64
+	frames := make([]image.Image, 4)
+	for i := range frames {
+		frames[i] = shifted(size, i*2)
+	}
+	for _, guided := range []bool{false, true} {
+		name := "random"
+		if guided {
+			name = "guided"
+		}
+		b.Run(name, func(b *testing.B) {
+			for n := 0; n < b.N; n++ {
+				cfg := seqConfig(frames[0], 60, 18)
+				cfg.Size = size
+				cfg.DropRate = 0.3
+				cfg.GuidedDrops = guided
+				cfg.Rnd = rand.New(rand.NewSource(1))
+				err := primitive.ProcessSequence(len(frames), func(i int) (image.Image, error) { return frames[i], nil }, cfg,
+					func(primitive.FrameResult) error { return nil })
+				if err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
