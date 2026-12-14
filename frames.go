@@ -152,6 +152,7 @@ func runFrames(framesDir, out string, initial, perFrame int, dropRate float64, r
 		GuidedDrops:       GuidedDrops,
 		StippleGrid:       Grid,
 		StippleJitter:     Jitter,
+		StippleDeform:     Deform,
 	}
 	err = primitive.ProcessSequence(len(todo), load, cfg, func(r primitive.FrameResult) error {
 		idx := skip + r.Index

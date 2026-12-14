@@ -24,6 +24,9 @@ type Worker struct {
 	// Zero values fall back to DefaultStippleGrid/DefaultStippleJitter.
 	StippleGrid   int
 	StippleJitter int
+	// StippleDeform (0..1) bounds how far a stipple's x/y radii may stray from
+	// its base radius, as a fraction of it; 0 keeps perfect circles.
+	StippleDeform float64
 }
 
 func NewWorker(target *image.RGBA) *Worker {

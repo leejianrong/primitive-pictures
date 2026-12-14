@@ -22,7 +22,11 @@ type Stipple struct {
 	X, Y             int
 	R                int
 	MinR, MaxR       int
-	JitterRadius     int
+	// FX, FY scale R into the x and y radii (RX = R*FX, RY = R*FY). Both stay
+	// within [1-Deform, 1+Deform]; with Deform 0 they are exactly 1 (a circle).
+	FX, FY       float64
+	Deform       float64
+	JitterRadius int
 }
 
 // DefaultStippleGrid/DefaultStippleJitter are used when a Worker's own
@@ -31,7 +35,17 @@ type Stipple struct {
 const (
 	DefaultStippleGrid   = 16
 	DefaultStippleJitter = 3
+	// DefaultStippleDeform is the CLI default; a Worker with StippleDeform 0
+	// still gets perfect circles.
+	DefaultStippleDeform = 0.3
 )
+
+func (s *Stipple) rx() float64 { return float64(s.R) * s.FX }
+func (s *Stipple) ry() float64 { return float64(s.R) * s.FY }
+
+func randomFactor(rnd interface{ Float64() float64 }, deform float64) float64 {
+	return 1 + (rnd.Float64()*2-1)*deform
+}
 
 func NewRandomStipple(worker *Worker) *Stipple {
 	rnd := worker.Rnd
@@ -76,7 +90,16 @@ func NewRandomStipple(worker *Worker) *Stipple {
 	}
 	r := rnd.Intn(maxR-minR+1) + minR
 
+	deform := math.Min(math.Max(worker.StippleDeform, 0), 0.9)
+	fx, fy := 1.0, 1.0
+	if deform > 0 {
+		fx, fy = randomFactor(rnd, deform), randomFactor(rnd, deform)
+	}
+
 	return &Stipple{
+		FX:           fx,
+		FY:           fy,
+		Deform:       deform,
 		Worker:       worker,
 		AnchorX:      anchorX,
 		AnchorY:      anchorY,
@@ -90,14 +113,19 @@ func NewRandomStipple(worker *Worker) *Stipple {
 }
 
 func (s *Stipple) Draw(dc *gg.Context, scale float64) {
-	dc.DrawEllipse(float64(s.X), float64(s.Y), float64(s.R), float64(s.R))
+	dc.DrawEllipse(float64(s.X), float64(s.Y), s.rx(), s.ry())
 	dc.Fill()
 }
 
 func (s *Stipple) SVG(attrs string) string {
+	if s.FX == 1 && s.FY == 1 {
+		return fmt.Sprintf(
+			"<circle %s cx=\"%d\" cy=\"%d\" r=\"%d\" />",
+			attrs, s.X, s.Y, s.R)
+	}
 	return fmt.Sprintf(
-		"<circle %s cx=\"%d\" cy=\"%d\" r=\"%d\" />",
-		attrs, s.X, s.Y, s.R)
+		"<ellipse %s cx=\"%d\" cy=\"%d\" rx=\"%.2f\" ry=\"%.2f\" />",
+		attrs, s.X, s.Y, s.rx(), s.ry())
 }
 
 func (s *Stipple) Copy() Shape {
@@ -107,7 +135,11 @@ func (s *Stipple) Copy() Shape {
 
 func (s *Stipple) Mutate() {
 	rnd := s.Worker.Rnd
-	switch rnd.Intn(2) {
+	n := 2
+	if s.Deform > 0 {
+		n = 3
+	}
+	switch rnd.Intn(n) {
 	case 0:
 		if s.JitterRadius > 0 {
 			s.X = clampInt(s.AnchorX+rnd.Intn(2*s.JitterRadius+1)-s.JitterRadius, 0, s.Worker.W-1)
@@ -117,6 +149,8 @@ func (s *Stipple) Mutate() {
 		spread := float64(s.MaxR-s.MinR+1) * 0.5
 		delta := int(rnd.NormFloat64() * spread)
 		s.R = clampInt(s.R+delta, s.MinR, s.MaxR)
+	case 2:
+		s.FX, s.FY = randomFactor(rnd, s.Deform), randomFactor(rnd, s.Deform)
 	}
 }
 
@@ -124,13 +158,18 @@ func (s *Stipple) Rasterize() []Scanline {
 	w := s.Worker.W
 	h := s.Worker.H
 	lines := s.Worker.Lines[:0]
-	for dy := 0; dy < s.R; dy++ {
+	rx, ry := s.rx(), s.ry()
+	for dy := 0; dy <= int(ry); dy++ {
 		y1 := s.Y - dy
 		y2 := s.Y + dy
 		if (y1 < 0 || y1 >= h) && (y2 < 0 || y2 >= h) {
 			continue
 		}
-		sx := int(math.Sqrt(float64(s.R*s.R - dy*dy)))
+		t := float64(dy) / ry
+		if t >= 1 && dy > 0 {
+			continue
+		}
+		sx := int(rx * math.Sqrt(1-t*t))
 		x1 := s.X - sx
 		x2 := s.X + sx
 		if x1 < 0 {

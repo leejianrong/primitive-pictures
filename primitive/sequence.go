@@ -38,6 +38,7 @@ type SequenceConfig struct {
 
 	StippleGrid   int
 	StippleJitter int
+	StippleDeform float64
 }
 
 // FrameResult is one finished frame. Model stays valid only until the
@@ -101,6 +102,7 @@ func ProcessSequence(count int, load func(i int) (image.Image, error), cfg Seque
 		for _, w := range model.Workers {
 			w.StippleGrid = cfg.StippleGrid
 			w.StippleJitter = cfg.StippleJitter
+			w.StippleDeform = cfg.StippleDeform
 		}
 		for j := 0; j < budget; j++ {
 			model.Step(cfg.ShapeType, cfg.Alpha, cfg.Repeat)
