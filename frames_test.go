@@ -100,3 +100,28 @@ func TestRunFramesDefaultBudgetHoldsShapeCountSteady(t *testing.T) {
 		}
 	}
 }
+
+func TestFlagProblems(t *testing.T) {
+	cases := []struct {
+		name           string
+		frames         bool
+		grid, jitter   int
+		deform         float64
+		guided, resume bool
+		want           int
+	}{
+		{"defaults ok", false, 16, 3, 0.3, false, false, 0},
+		{"zero grid", false, 0, 3, 0.3, false, false, 1},
+		{"negative jitter", false, 16, -1, 0.3, false, false, 1},
+		{"deform too big", false, 16, 3, 1.5, false, false, 1},
+		{"deform negative", false, 16, 3, -0.1, false, false, 1},
+		{"guided without frames", false, 16, 3, 0.3, true, false, 1},
+		{"guided and resume without frames", false, 16, 3, 0.3, true, true, 2},
+		{"guided with frames ok", true, 16, 3, 0.3, true, true, 0},
+	}
+	for _, c := range cases {
+		if got := flagProblems(c.frames, c.grid, c.jitter, c.deform, c.guided, c.resume); len(got) != c.want {
+			t.Errorf("%s: %d problems %v, want %d", c.name, len(got), got, c.want)
+		}
+	}
+}
