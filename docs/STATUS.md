@@ -1,6 +1,6 @@
 # Status and handoff
 
-Last updated 2026-10-19. Read CLAUDE.md first, then this file. Trust the code over
+Last updated 2026-12-14. Read CLAUDE.md first, then this file. Trust the code over
 this file; if something here is stale, fix it.
 
 ## Where things stand
@@ -33,15 +33,17 @@ Merged since the video pipeline landed (#19):
 
 ## Open work (Pandan board 34, ids shown as PRI-nn)
 
-- **PRI-39** active refinement, in progress. ADR-0012 is on branch `pri-39-refine-design`
-  (not merged yet). Next step is guided drops in `primitive/sequence.go` (replace
-  `keepIndices` with a highest-error selection behind a flag), then sweeps to compare.
+- **PRI-39** active refinement, in progress. ADR-0012 is merged (#23). Step 1, guided drops
+  (`-guided-drops`, PR #25, PRI-49), drops the worst-fitting carried shapes instead of random ones.
+  Next: sweep random vs guided with `scripts/sweep.py`. Only if ghosting remains, build
+  `Model.Refine` (PRI-51).
 - **PRI-46** per-mode shape counts. The mode sweep in `runs/run-20261016-015648/sweeps/modes`
   used one fixed setting for every mode (n=500, add=150, drop=0.3), so weaker modes may need
   more or fewer shapes. Jian rated polygon, rotated rectangle and rotated ellipse best.
+- **PRI-48** `scripts/sweep.py` cannot yet pass `-grid`/`-jitter` per variant.
 - **PRI-47** stipple: much finer points, and slightly deformed instead of perfect circles
   (bounded random factor). Today: grid 16 px on 832x480 (1560 cells), radius up to 8 px,
-  500 shapes. `scripts/sweep.py` cannot pass `-grid`/`-jitter` per variant yet.
+  500 shapes. Deformation is PRI-52; the sweep flags are PRI-48.
 
 ## RunPod facts that cost money to learn
 
