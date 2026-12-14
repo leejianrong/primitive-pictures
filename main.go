@@ -36,6 +36,7 @@ var (
 	NewShapesPerFrame int
 	DropRate          float64
 	Resume            bool
+	GuidedDrops       bool
 )
 
 type flagArray []string
@@ -86,6 +87,7 @@ func init() {
 	flag.StringVar(&FramesOut, "out", "", "frame-sequence mode: output directory for per-frame PNG/SVG and frames.json")
 	flag.IntVar(&NewShapesPerFrame, "new-shapes-per-frame", -1, "frame-sequence mode: new shapes added per frame after the first (-n sets the first frame's count); default -1 = drop-rate x n, which holds the shape count steady")
 	flag.Float64Var(&DropRate, "drop-rate", 0.3, "frame-sequence mode: fraction (0-1) of the previous frame's shapes randomly dropped before adding new ones (higher = more dynamic); shape count settles near new-shapes-per-frame/drop-rate")
+	flag.BoolVar(&GuidedDrops, "guided-drops", false, "frame-sequence mode: drop the carried shapes that match the new frame worst instead of random ones (-drop-rate still sets how many)")
 	flag.BoolVar(&Resume, "resume", false, "frame-sequence mode: skip leading frames already written to -out (the next frame restarts cold)")
 	flag.BoolVar(&V, "v", false, "verbose")
 	flag.BoolVar(&VV, "vv", false, "very verbose")
