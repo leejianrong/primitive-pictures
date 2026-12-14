@@ -54,6 +54,14 @@ func NewModel(target image.Image, background Color, size, numWorkers int) *Model
 	return model
 }
 
+// SetStipple configures every worker for ShapeTypeStipple. A zero grid or
+// jitter falls back to the defaults in stipple.go; deform 0 means circles.
+func (model *Model) SetStipple(grid, jitter int, deform float64) {
+	for _, w := range model.Workers {
+		w.StippleGrid, w.StippleJitter, w.StippleDeform = grid, jitter, deform
+	}
+}
+
 func (model *Model) newContext() *gg.Context {
 	dc := gg.NewContext(model.Sw, model.Sh)
 	dc.Scale(model.Scale, model.Scale)
