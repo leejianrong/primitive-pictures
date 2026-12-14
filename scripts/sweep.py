@@ -3,12 +3,14 @@
 the results into slowed-down mp4s for side-by-side review.
 
     scripts/sweep.py FRAMES_DIR OUT_DIR [--fps 8] [--size 832] \
-        dynamic:200:60:0.3 big:800:240:0.3 circles:500:150:0.3:4
+        dynamic:200:60:0.3 big:800:240:0.3 circles:500:150:0.3:4 \
+        fine:500:150:0.3:9:grid=8:jitter=2 guided:500:150:0.3:1:guided
 
-Each variant is NAME:N:ADD:DROP[:MODE] -> `primitive -frames ... -n N
+Each variant is NAME:N:ADD:DROP[:MODE][:OPT...] -> `primitive -frames ... -n N
 -new-shapes-per-frame ADD -drop-rate DROP [-m MODE]` (MODE is primitive's -m:
 1 triangle (default), 2 rect, 3 ellipse, 4 circle, 5 rotated rect, 6 bezier,
-7 rotated ellipse, 8 polygon, 9 stipple). Playback fps is independent of the
+7 rotated ellipse, 8 polygon, 9 stipple). Each OPT is grid=PX (-grid), jitter=PX
+(-jitter) or guided (-guided-drops). Playback fps is independent of the
 generation fps (24): lower it to slow the clip down. Writes OUT_DIR/<name>.mp4,
 source.mp4 and compare.mp4 (source + variants in a 2-3 column grid). Needs
 bin/primitive (make build) and ffmpeg. No shell: argv-list subprocesses only.
@@ -25,6 +27,23 @@ REPO = Path(__file__).resolve().parent.parent
 
 def run(argv: list[str], **kw) -> None:
     subprocess.run(argv, check=True, **kw)
+
+
+def variant_flags(spec: str) -> tuple[str, str, list[str]]:
+    """Parse NAME:N:ADD:DROP[:MODE][:OPT...] into (name, n, extra primitive flags)."""
+    name, n, add, drop, *rest = spec.split(":")
+    flags = ["-n", n, "-new-shapes-per-frame", add, "-drop-rate", drop]
+    if rest and rest[0].isdigit():
+        flags += ["-m", rest.pop(0)]
+    for opt in rest:
+        key, _, val = opt.partition("=")
+        if key == "guided" and not val:
+            flags.append("-guided-drops")
+        elif key in ("grid", "jitter") and val.isdigit():
+            flags += [f"-{key}", val]
+        else:
+            sys.exit(f"bad option {opt!r} in variant {spec!r} (use grid=PX, jitter=PX or guided)")
+    return name, n, flags
 
 
 def encode(frames: Path, out: Path, fps: int, ext: str) -> None:
@@ -49,11 +68,11 @@ def main() -> int:
 
     names = []
     for v in args.variants:
-        name, n, add, drop, *mode = v.split(":")
+        name, _, flags = variant_flags(v)
         names.append(name)
         if not (args.out / name / "frames.json").exists():
             run([str(binary), "-frames", str(args.frames), "-out", str(args.out / name), "-s", str(args.size),
-                 "-n", n, "-new-shapes-per-frame", add, "-drop-rate", drop, *(["-m", mode[0]] if mode else []), "-v"],
+                 *flags, "-v"],
                 stderr=open(args.out / f"{name}.log", "w"))
         encode(args.out / name, args.out / f"{name}.mp4", args.fps, "png")
     encode(args.frames, args.out / "source.mp4", args.fps, "png")
