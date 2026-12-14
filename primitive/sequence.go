@@ -99,11 +99,7 @@ func ProcessSequence(count int, load func(i int) (image.Image, error), cfg Seque
 			}
 			carried, dropped, budget = len(keep), len(prev.Shapes)-len(keep), cfg.NewShapesPerFrame
 		}
-		for _, w := range model.Workers {
-			w.StippleGrid = cfg.StippleGrid
-			w.StippleJitter = cfg.StippleJitter
-			w.StippleDeform = cfg.StippleDeform
-		}
+		model.SetStipple(cfg.StippleGrid, cfg.StippleJitter, cfg.StippleDeform)
 		for j := 0; j < budget; j++ {
 			model.Step(cfg.ShapeType, cfg.Alpha, cfg.Repeat)
 		}
