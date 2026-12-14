@@ -189,6 +189,8 @@ class VideoSettings:
     drop_rate: float = DEFAULT_DROP_RATE
     new_shapes: int | None = None
     playback_fps: int = DEFAULT_PLAYBACK_FPS
+    guided_drops: bool = False
+    deform: float | None = None  # stipple (mode 9) only
 
     @property
     def new_shapes_per_frame(self) -> int:
@@ -203,6 +205,8 @@ class VideoSettings:
             "drop_rate": self.drop_rate,
             "new_shapes_per_frame": self.new_shapes_per_frame,
             "playback_fps": self.playback_fps,
+            "guided_drops": self.guided_drops,
+            "deform": self.deform,
         }
 
 
@@ -309,6 +313,10 @@ def process_video_run(
         ]  # fmt: skip
         if settings.shape_mode is not None:
             cmd += ["-m", str(settings.shape_mode)]
+        if settings.guided_drops:
+            cmd.append("-guided-drops")
+        if settings.deform is not None:
+            cmd += ["-deform", str(settings.deform)]
 
         started = time.monotonic()
         result = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -812,6 +820,16 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--guided-drops",
+        action="store_true",
+        help="--video: drop the worst-fitting carried shapes instead of random ones",
+    )
+    parser.add_argument(
+        "--deform",
+        type=float,
+        help="--video, stipple mode (9) only: dot deformation 0-1 (primitive's default if unset)",
+    )
+    parser.add_argument(
         "--playback-fps",
         type=int,
         default=DEFAULT_PLAYBACK_FPS,
@@ -845,6 +863,8 @@ def main(argv: list[str] | None = None) -> int:
         drop_rate=args.drop_rate,
         new_shapes=args.new_shapes_per_frame,
         playback_fps=args.playback_fps,
+        guided_drops=args.guided_drops,
+        deform=args.deform,
     )
     image_shape_count = args.shape_count or DEFAULT_SHAPE_COUNT
 

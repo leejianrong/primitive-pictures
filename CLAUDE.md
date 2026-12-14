@@ -60,7 +60,7 @@ Run `make` with no target for the full list. The important ones:
   over each clip's frames and write a slowed preview `primitive.mp4` (`--playback-fps`, default 8)
   plus a schema-2 `manifest.json`. `--video --process-only RUN_DIR` redoes just the local part
   (free). Settings: `--shape-count` (default 500), `--shape-mode`, `--drop-rate`,
-  `--new-shapes-per-frame`.
+  `--new-shapes-per-frame`, `--guided-drops`, `--deform` (stipple).
 - `scripts/synth_frames.py OUT [--frames 48]` — make a synthetic moving-box frame dir (ffmpeg only), so
   `sweep.py` and `-frames` can be tried with no RunPod clips.
 - `scripts/sweep.py FRAMES OUT [--fps 8] name:N:ADD:DROP ...` — render a frame dir under several
