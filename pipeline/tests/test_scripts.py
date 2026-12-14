@@ -1,0 +1,50 @@
+"""Pure helpers in scripts/ (sweep.py variant parsing, synth_frames.py argv).
+No ffmpeg or primitive binary is run."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+sweep = _load("sweep")
+synth = _load("synth_frames")
+
+
+def test_variant_flags_plain_variant():
+    name, n, flags = sweep.variant_flags("dyn:500:150:0.3")
+    assert (name, n) == ("dyn", "500")
+    assert flags == ["-n", "500", "-new-shapes-per-frame", "150", "-drop-rate", "0.3"]
+
+
+def test_variant_flags_mode_and_options_in_any_order_after_mode():
+    _, _, flags = sweep.variant_flags("s:500:150:0.3:9:grid=8:jitter=2:deform=0.4:guided")
+    assert flags[6:] == ["-m", "9", "-grid", "8", "-jitter", "2", "-deform", "0.4", "-guided-drops"]
+
+
+def test_variant_flags_options_without_a_mode():
+    _, _, flags = sweep.variant_flags("g:10:3:0.3:guided")
+    assert "-m" not in flags and flags[-1] == "-guided-drops"
+
+
+@pytest.mark.parametrize("spec", ["x:1:1:0.3:grid=abc", "x:1:1:0.3:nope", "x:1:1:0.3:guided=1"])
+def test_variant_flags_rejects_bad_options(spec):
+    with pytest.raises(SystemExit):
+        sweep.variant_flags(spec)
+
+
+def test_synth_argv_writes_numbered_pngs_and_the_requested_frame_count():
+    argv = synth.build_argv(Path("/out"), 12, 416, 240, 24)
+    assert argv[0] == "ffmpeg"
+    assert argv[argv.index("-frames:v") + 1] == "12"
+    assert argv[-1] == "/out/%04d.png"
+    assert "gradients=s=416x240:r=24" in " ".join(argv)
