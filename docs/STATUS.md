@@ -49,14 +49,23 @@ machine, and there is no RunPod token. Everything that needs real clips is parke
 copy that run directory into `./runs/` (free), or set up RunPod and get Jian's go-ahead (an
 8-clip A40 run is about $0.31).
 
-- **PRI-39** active refinement, in progress. ADR-0012 is merged and guided drops are built.
-  Next: sweep random vs guided on real clips with `scripts/sweep.py`. A first run on a flat
-  synthetic clip (PSNR 39.4 dB random vs 38.4 dB guided) says nothing about real footage.
-- **PRI-51** `Model.Refine`, only if that sweep still shows ghosting.
+- **PRI-39** active refinement: parked. Guided drops are built; see the sweep result below.
+- **PRI-51** `Model.Refine`: not needed for now. Jian watched random vs guided on real footage
+  (2026-12-21) and found them quite similar, so there is no ghosting left to fix. Reopen only
+  if clips from the real generator show it.
 - **PRI-46** per-mode shape counts: keep the current defaults unchanged for now (Jian,
   2026-12-14); polygon, rotated rectangle and rotated ellipse are best at n=500. Revisit when
   the per-mode sweep can run.
-- **PRI-60** record the real sweep results in docs once clips exist.
+- **PRI-60** sweep result on free footage (Big Buck Bunny, CC-BY 3.0, 48 frames, 320 px, drop
+  0.3, one run each; repeat runs at n=100 differ by under 0.0001):
+
+  | shapes | random drops (mean RMSE) | guided drops (mean RMSE) |
+  |---|---|---|
+  | 100 | 0.0698 | 0.0710 |
+  | 400 | 0.0475 | 0.0497 |
+
+  Guided is 2-4% higher in RMSE, and looks the same by eye. Guided drops stay off by default.
+  Still untested on the AI clips, which are lost.
 
 ## RunPod facts that cost money to learn
 
